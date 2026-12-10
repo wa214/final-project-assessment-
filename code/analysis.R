@@ -1,34 +1,52 @@
 #Machine Learning Final Project
 #Student:wa214
-
+#R_LIBS_USER=~/R/library Rscript code/analysis.R
 #1. Load libraries
 library(dplyr)
 library(ggplot2)
 library(nnet)
+library(caret)
+library(randomForest)
+library(e1071)
 
-#2. Load the dataset (Telco Churn)
+# Load the dataset (Telco Churn)
 data<-read.csv("data/ObesityDataSet_raw_and_data_sinthetic.csv", header = TRUE)
 
-#3. DATASET EXPOSITION
-print("DATASET DIMENSIONS (Rows, Columns):")
-print(dim(data))
+# The target must be a factor for classsification
+data[["NObeyesdad"]] <-as.factor(data[["NObeyesdad"]])
 
-print("First 5 Rows")
-head(data)
+# Train/Test Split 70:30
+set.seed(123)
+train_index <- createDataPartition(data$NObeyesdad, p =0.7, list = FALSE)
+train_data<-data[train_index, ]
+test_data <- data[-train_index, ]
 
-print("Target Variable Distribution:")
-table(data$NObeyesdad)
+cat("Training set size:", nrow(train_data), "\n")
+cat("Testing set size:", nrow(test_data), "\n\n")
 
-print("Missing Values:")
-colSums(is.na(data))
-#4. Model 1: Multinomial logistics Regression (GLM)
-# We need to make sure the target variables is a factor (categorical)
-data[["NObeyesdad"]]<- as.factor(data[["NObeyesdad"]])
+#Fit the random forest model
+cat("Fitting Random Forest ... (This takes about 10-20 seconds)\n")
+set.seed(123)
 
-#Fit the model using the 'nnet' package (which we installed)
-#(We use a few key predictors here for speed)
-glm_model<- multinom(NObeyesdad ~ Age + Height + Weight + FAF + TUE, data = data)
+# Note: NObeyesdad ~.' means use all columns as predictors
+Random_forest_model <- randomForest(NObeyesdad ~., data= train_data, ntree = 500, importance = TRUE)
+# Show Feature Importance(Crucial for your report)
+cat("\n======================================\n")
+cat("FEATURE IMPORTANCE (Which variables matter most?)\n")
+cat("\n======================================\n")
+#This ranks the variables by how much they reduce prediction error
+importance_scores <- importance(Random_forest_model)
+print(importance_scores[order(importance_scores[, "MeanDecreaseGini"], decreasing = TRUE),])
 
-print("GLM Model Summary:")
-summary(glm_model)
+# Make prediction on the Tes set
+cat("\nMaking predictions on test data...\n")
+Random_forest_predictions <- predict (Random_forest_model, newdata =test_data)
 
+#Evaluate the model
+cat("\n======================================\n")
+cat("CONFUSION MATRIX & ACCURACY")
+cat("\n======================================\n")
+Confusion_Matrix_random_forest <- confusionMatrix(Random_forest_predictions, test_data$NObeyesdad)
+print(Confusion_Matrix_random_forest)
+
+cat("\n FINAL RANDOM FOREST ACCURACY:", round(Confusion_Matrix_random_forest$overall["Accuracy"]*100,2),"%\n")
