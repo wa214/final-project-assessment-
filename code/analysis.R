@@ -30,7 +30,7 @@ set.seed(123)
 
 # Note: NObeyesdad ~.' means use all columns as predictors
 Random_forest_model <- randomForest(NObeyesdad ~., data= train_data, ntree = 500, importance = TRUE)
-# Show Feature Importance(Crucial for your report)
+# Show Feature Importance (Needed for report)
 cat("\n======================================\n")
 cat("FEATURE IMPORTANCE (Which variables matter most?)\n")
 cat("\n======================================\n")
@@ -50,3 +50,33 @@ Confusion_Matrix_random_forest <- confusionMatrix(Random_forest_predictions, tes
 print(Confusion_Matrix_random_forest)
 
 cat("\n FINAL RANDOM FOREST ACCURACY:", round(Confusion_Matrix_random_forest$overall["Accuracy"]*100,2),"%\n")
+
+# Graphing results:
+#1st graph (standard importance plot)
+png("report/Importance level.png", width= 900, height = 600)
+varImpPlot(Random_forest_model, main = "predictors importance", pch =19, col = "black")
+dev.off()
+
+#2nd graph (error rate)
+png("Importance level lollipop.png", width= 900, height = 600)
+plot(Random_forest_model, main = "Error rate vs Number of trees")
+legend("topright", colnames(Random_forest_model$err.rate), col=1:8, cex=0.8, fill=1:8)
+dev.off()
+
+# 3rd graph (ggplot lollipop chart)
+
+importance_scoresV2 <-  as.data.frame(importance(Random_forest_model))
+importance_scoresV2$Variable <- rownames(importance_scoresV2)
+importance_scoresV2 <- importance_scoresV2[order(importance_scoresV2$MeanDecreaseGini, decreasing = FALSE),]
+
+importance_plot <-ggplot(importance_scoresV2, aes(x = MeanDecreaseGini, y =reorder(Variable, MeanDecreaseGini)))+
+geom_point(color= "purple", size =4) +
+geom_segment(aes(x=0, xend = MeanDecreaseGini, y = Variable, yend = Variable), color = "black") +
+labs(title ="Random Forest Variable Importance", x = "Importance (MEan Decrease Gini)", y = NULL) +
+theme_minimal() +
+theme(plot.title = element_text(hjust = 0.5, face = "bold", size = 16))
+
+#saving graphs
+ggsave("report/Importance_ranking.png", plot = importance_plot, width =8, height = 6, dpi =300)
+
+cat("All graphs successfull saved to the 'report' folder!\n")
